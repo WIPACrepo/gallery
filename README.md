@@ -1,6 +1,73 @@
 # Gallery
 Internal Media Gallery
 
+## Running
+
+The server needs Redis (page cache), Elasticsearch (search), and ImageMagick's `convert`
+(thumbnails and image rotation). Run it from the root of the repo, because the default `THEME`
+path is relative:
+
+    pip install .
+    python -m gallery
+
+Or build the container. It needs the `.git` directory, which sets the version:
+
+    docker build -t gallery .
+
+Install from this repo or use the image. The `gallery` project on PyPI is unrelated.
+
+## Configuration
+
+Set these as environment variables. All of them, with their types, are in
+`src/gallery/config.py`.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SOURCE` | `albums` | Directory of albums and media |
+| `THEME` | `src/gallery/data/theme` | Directory with `templates` and `static` |
+| `SERVER_HOST` | `localhost` | Interface to bind to |
+| `SERVER_PORT` | `8080` | Port to bind to |
+| `REDIS_HOST` | `localhost` | Redis host |
+| `REDIS_PORT` | `6379` | Redis port |
+| `ES_ADDRESS` | `http://localhost:9200` | Elasticsearch address |
+| `ES_INDEX` | `gallery` | Elasticsearch index name |
+| `OPENID_URL` | IceCube Keycloak realm | Identity provider used to validate tokens |
+| `OPENID_AUDIENCE` | (empty) | Expected token audience |
+| `CI_TEST` | `false` | Testing only: turns on debug mode and skips the auth setup |
+| `LOG_LEVEL` | `INFO` | Log verbosity |
+
+## Development
+
+    pip install -e '.[tests]'
+    pytest
+    ruff check .
+
+CI (`.github/workflows/ci.yaml`) runs on every branch push: ruff and ty linting, tests on each
+supported Python version, and a Docker build. It uses shared WIPAC workflows and actions.
+
+* `py-setup` commits generated changes to `pyproject.toml`, this README and similar files, so
+  pull before continuing work on a branch. It is the only job that uses
+  `PERSONAL_ACCESS_TOKEN`, so that its commits trigger CI. Other jobs use `GITHUB_TOKEN`.
+* ImageMagick limits for uploads are in `resources/imagemagick_policy.xml`. The path it is
+  copied to in the `Dockerfile` must match the ImageMagick major version in the base image.
+
+### Releases
+
+Pushing to `main` creates a `vX.Y.Z` tag, a GitHub release, and the image
+`ghcr.io/wipacrepo/gallery:X.Y.Z`. The commit title sets the version bump:
+
+| Commit title contains | Bump |
+|-----------------------|------|
+| `[major]` | Major |
+| `[minor]` | Minor |
+| `[patch]`, `[fix]`, `[bump]`, or nothing | Patch |
+| `[no-bump]` or `[nobump]` | None |
+
+Commits without a token that only change docs, CI, or tests don't trigger a release. The exact
+paths are listed under `ignore-paths` in the workflow, in two places that must stay identical.
+
+There are no floating `X` or `X.Y` image tags, so pin deployments to a full version.
+
 ## URL Structure
 
 /edit/<album_path>

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+Releases after 0.1.6 are listed in
+[GitHub Releases](https://github.com/WIPACrepo/gallery/releases). This file is no longer updated.
+
 
 
 ## v0.1.6 (2025-09-25)

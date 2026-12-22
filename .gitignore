@@ -137,6 +137,7 @@ _build*
 albums
 
 
+.vscode/
 resources/commands.sh
 resources/gallery-382621-405e1d7e6320.json
 test.py
