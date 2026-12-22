@@ -1,10 +1,13 @@
-FROM python:3.13
+# Pin the Debian release: it decides the ImageMagick major version (trixie = 7), which the
+# policy path below depends on.
+FROM python:3.13-trixie
 
 RUN apt-get update && apt-get install -y fonts-freefont-ttf ffmpeg imagemagick && apt-get clean
 
-# Limits for processing user uploads. The path must match the ImageMagick major version
-# in the base image's Debian release (trixie = 7), or the policy is silently ignored.
+# Limits for processing user uploads. ImageMagick silently ignores a policy in the wrong
+# directory, so fail the build if it isn't reading this one.
 COPY resources/imagemagick_policy.xml /etc/ImageMagick-7/policy.xml
+RUN convert -list policy | grep -F 'Path: /etc/ImageMagick-7/policy.xml'
 
 RUN useradd -m -U app
 RUN mkdir /app

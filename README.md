@@ -49,7 +49,8 @@ supported Python version, and a Docker build. It uses shared WIPAC workflows and
   pull before continuing work on a branch. It is the only job that uses
   `PERSONAL_ACCESS_TOKEN`, so that its commits trigger CI. Other jobs use `GITHUB_TOKEN`.
 * ImageMagick limits for uploads are in `resources/imagemagick_policy.xml`. The path it is
-  copied to in the `Dockerfile` must match the ImageMagick major version in the base image.
+  copied to in the `Dockerfile` must match the ImageMagick major version in the base image,
+  so the Debian release is pinned and the build fails if the policy isn't read.
 
 ### Releases
 
