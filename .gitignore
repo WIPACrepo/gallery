@@ -135,3 +135,14 @@ src/gallery/version.py
 # misc dirs
 _build*
 albums
+
+
+.vscode/
+resources/commands.sh
+resources/gallery-382621-405e1d7e6320.json
+test.py
+test_sql.py
+
+PLAN.md
+HANDOFF.md
+REVIEW.md

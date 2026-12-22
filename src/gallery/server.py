@@ -1,27 +1,30 @@
 """
 Credentials store and refresh.
 """
-from datetime import datetime
-from hashlib import blake2b
 import logging
-from pathlib import Path
 import shutil
 import subprocess
 import time
+from datetime import UTC, datetime
+from hashlib import blake2b
+from pathlib import Path
 from typing import Any
 
 from elasticsearch import AsyncElasticsearch
-from rest_tools.server import catch_error, RestServer, RestHandlerSetup, KeycloakUsernameMixin
-from tornado.web import HTTPError
-from tornado.web import RequestHandler, StaticFileHandler
+from rest_tools.server import (
+    KeycloakUsernameMixin,
+    RestHandlerSetup,
+    RestServer,
+    catch_error,
+)
+from tornado.web import HTTPError, RequestHandler, StaticFileHandler
 
-import gallery
 from .albums import Album, AlbumItem, Media
+from .caching import RedisInstance
 from .config import ENV
 from .index import Indexer
-from .caching import RedisInstance
-from .util import read_metadata, write_metadata, get_type
-
+from .util import get_type, read_metadata, write_metadata
+from .version import __version__
 
 logger = logging.getLogger('server')
 
@@ -38,7 +41,7 @@ class BaseHandler(KeycloakUsernameMixin, RequestHandler):
         self.page_cache = RedisInstance()
 
     def set_default_headers(self):
-        self._headers['Server'] = 'Gallery/' + gallery.__version__
+        self._headers['Server'] = 'Gallery/' + __version__
 
     def get_current_user(self):
         """Get the current user, and set auth-related attributes."""
@@ -199,7 +202,7 @@ class AlbumHandler(BaseHandler):
         except Exception:
             logging.info('bad cache get', exc_info=True)
         else:
-            if ret['version'] != gallery.__version__:
+            if ret['version'] != __version__:
                 await self.page_cache.delete(str(path))
             else:
                 self.write(ret['body'])
@@ -224,7 +227,7 @@ class AlbumHandler(BaseHandler):
 
         try:
             await self.page_cache.set(str(path), {
-                'version': gallery.__version__,
+                'version': __version__,
                 'body': body.decode('utf-8'),
             })
         except Exception:
@@ -273,7 +276,7 @@ class EditHandler(BaseHandler):
                 meta['sort'] = '-' + meta['sort']
 
             thumbnail = None
-            for _, items in self.request.files.items():
+            for items in self.request.files.values():
                 for item in items:
                     thumbnail = item
             thumbnail = self._handle_thumbnail(album_path, upload_thumb=thumbnail, prev_thumb=meta.get('thumbnail'))
@@ -310,7 +313,7 @@ class EditHandler(BaseHandler):
         title = f'Editor - {media.name}'
         self.render('media_edit.html', title=title, media=media, breadcrumbs=self._breadcrumbs(media_path, prefix=Path('/edit')))
 
-    async def _update_media(self, media_path):
+    async def _update_media(self, media_path):  # noqa: C901
         ret = True
         meta = read_metadata(media_path)
         action = self.get_argument('action', None)
@@ -368,7 +371,7 @@ class EditHandler(BaseHandler):
             meta['description'] = self.get_argument('description')
 
             thumbnail = None
-            for _, items in self.request.files.items():
+            for items in self.request.files.values():
                 for item in items:
                     thumbnail = item
             thumbnail = self._handle_thumbnail(media_path, upload_thumb=thumbnail, prev_thumb=meta.get('thumbnail'))
@@ -446,7 +449,7 @@ class UploadHandler(BaseHandler):
                 logging.info("New Subalbum!")
                 logging.info("name: %s", newdir)
                 thumbnail = None
-                for _, items in self.request.files.items():
+                for items in self.request.files.values():
                     for item in items:
                         thumbnail = item
 
@@ -468,7 +471,7 @@ class UploadHandler(BaseHandler):
                 logging.info("Upload!")
                 logging.info("Args: %r", self.request.body_arguments)
                 files = []
-                for _, items in self.request.files.items():
+                for items in self.request.files.values():
                     for item in items:
                         name = sanitize_name(item['filename'])
                         media_path = album_path / name
@@ -561,7 +564,7 @@ class HealthHandler(BaseHandler):
         Returns based on exit code, 200 = ok, 500 = failure
         """
         status = {
-            'now': datetime.utcnow().isoformat(),
+            'now': datetime.now(UTC).isoformat(),
         }
         try:
             await self.indexer.search('icecube logo', limit=1)
@@ -576,7 +579,7 @@ class HealthHandler(BaseHandler):
 
 class StaticServer(StaticFileHandler):
     def set_default_headers(self):
-        self._headers['Server'] = 'Gallery/' + gallery.__version__
+        self._headers['Server'] = 'Gallery/' + __version__
 
 
 class Server:

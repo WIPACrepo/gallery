@@ -1,5 +1,7 @@
 import json
+
 from gallery import util
+
 
 def test_read_metadata(tmp_path):
     path = tmp_path / 'test'

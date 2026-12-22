@@ -2,21 +2,20 @@
 
 import argparse
 import asyncio
-from contextlib import asynccontextmanager
-from datetime import datetime
 import hashlib
 import logging
-from pathlib import Path
 import re
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
 from typing import Any, cast
-
 
 from elasticsearch import AsyncElasticsearch, BadRequestError
 from elasticsearch.client import IndicesClient
 from elasticsearch.helpers import async_streaming_bulk
 
 from .config import ENV, config_logging
-from .util import read_metadata, get_type, now
+from .util import get_type, now, read_metadata
 
 
 def hash(s):

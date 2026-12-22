@@ -1,14 +1,10 @@
 import json
 import logging
 
-from redis.backoff import ExponentialBackoff
-from redis.asyncio.retry import Retry
 from redis.asyncio import Redis
-from redis.exceptions import (
-   BusyLoadingError,
-   ConnectionError,
-   TimeoutError
-)
+from redis.asyncio.retry import Retry
+from redis.backoff import ExponentialBackoff
+from redis.exceptions import BusyLoadingError, ConnectionError, TimeoutError
 
 from .config import ENV
 
@@ -43,7 +39,7 @@ class RedisInstance:
         if not val:
             raise KeyError('not found')
         else:
-            return json.loads(val.decode('utf-8'))
+            return json.loads(val)
 
     async def set(self, name, val):
         logging.debug('Cache-set: %s', name)

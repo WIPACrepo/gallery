@@ -4,6 +4,7 @@ from pathlib import Path
 
 from wipac_dev_tools import from_environment_as_dataclass
 
+
 @dc.dataclass(frozen=True)
 class EnvConfig:
     SOURCE: Path = Path('albums')
