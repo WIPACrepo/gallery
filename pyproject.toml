@@ -1,25 +1,26 @@
 [build-system]
-requires = ["setuptools>=64", "setuptools_scm[toml]>=3.4"]
+requires = ["setuptools>=78.1", "setuptools-scm"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "wipac-gallery"
+name = "gallery"
 description = "WIPAC media gallery"
 readme = "README.md"
 authors = [{name = "WIPAC Developers", email = "developers@icecube.wisc.edu"}]
 keywords = ["gallery", "static", "generator", "image", "video"]
-license = {text = "MIT License"}
+license = "MIT"
+license-files = ["LICENSE"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: Multimedia :: Graphics :: Viewers",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.13, <3.15"
 dependencies = [
     "elasticsearch[async]",
     "natsort",
@@ -32,43 +33,41 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 convert = ["pymysql"]
-tests = ["pytest", "pytest-async"]
+mypy = ["pymysql", "pytest", "pytest-asyncio"]
+tests = ["pytest", "pytest-asyncio"]
 
 [project.urls]
 repository = "https://github.com/WIPACrepo/gallery"
 
 [tool.setuptools]
 include-package-data = true
-license-files = ["LICENSE"]
+packages = ["gallery"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["gallery*"]
-namespaces = true
+[tool.setuptools.package-dir]
+"" = "src"
 
 [tool.setuptools.package-data]
 gallery = [
-    "src/gallery/data/themes/**",
+    "data/theme/**",
 ]
 
 [tool.setuptools_scm]
+fallback_version = "CANNOT_BUILD_WITHOUT_GIT_DIR"
 write_to = "src/gallery/version.py"
 
 [tool.ruff]
-exclude = ["env", "*tests", "bin" , "_build*", "docs", "resources", "albums"]
-target-version = "py312"
+exclude = ["env", "*tests", "bin", "_build*", "docs", "resources", "albums"]
+target-version = "py313"
 
 [tool.ruff.lint]
-ignore = ["E203", "E226", "E228", "E231", "E501"]
+ignore = ["ASYNC221", "ASYNC230", "B", "BLE001", "C408", "DTZ007", "E116", "E203", "E226", "E228", "E231", "E501", "EXE001", "FURB", "G201", "LOG015", "N999", "PIE", "PLC0206", "PLR1730", "RET501", "RUF", "S", "SIM", "TRY", "UP"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 
-[tool.semantic_release]
-tag_format = "{version}"
-commit_parser = "emoji"
+[tool.ty.src]
+exclude = ["resources/**"]
 
-[tool.semantic_release.commit_parser_options]
-major_tags = ["[major]"]
-minor_tags = ["[minor]", "[feature]"]
-patch_tags = ["[patch]", "[fix]", " ", "!", "#", "$", "%", "&", "'", "(", ")", "*", "+", "-", ".", "/", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "@", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "]", "^", "_", "`", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "{", "|", "}", "~"]
+[tool.ty.rules]
+# tornado declares its HTTP methods as mutable attributes, so normal handler overrides trip this
+incompatible-mutable-override = "ignore"

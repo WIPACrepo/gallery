@@ -1,11 +1,11 @@
 import logging
 from pathlib import Path
 
-from PIL import Image
 from natsort import natsort_keygen, ns
+from PIL import Image
 
 from .config import ENV
-from .util import read_metadata, get_type, get_mime
+from .util import get_mime, get_type, read_metadata
 
 
 class Album:
