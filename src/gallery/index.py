@@ -18,6 +18,11 @@ from .config import ENV, config_logging
 from .util import get_type, now, read_metadata
 
 
+def doc_id(doc_path: str) -> str:
+    """Get the document id for a path relative to the gallery root"""
+    return hashlib.sha1(doc_path.encode('utf8')).hexdigest()
+
+
 def hash(s):
     return re.sub(r'[ \;\"\*\+\/\\\|\?\#\>\<]','', s).lower()
 
@@ -77,7 +82,7 @@ class Indexer:
         doc_path = str(path.relative_to(root_path))
         doc = {
             '_index': self.index_name,
-            '_id': hashlib.sha1(doc_path.encode('utf8')).hexdigest(),
+            '_id': doc_id(doc_path),
             'path': doc_path,
         }
 
@@ -149,8 +154,31 @@ class Indexer:
         """Remove a single document"""
         root_path = ENV.SOURCE
         doc_path = str(path.relative_to(root_path))
-        id_ = hashlib.sha1(doc_path.encode('utf8')).hexdigest()
-        await self.es.delete(index=self.index_name, id=id_, timeout='1s')
+        await self.es.delete(index=self.index_name, id=doc_id(doc_path), timeout='1s')
+
+    async def _move_actions(self, old: Path, new: Path):
+        """For an album and everything in it, delete the old document and add the new one"""
+        old_root = old.relative_to(ENV.SOURCE)
+        new_root = new.relative_to(ENV.SOURCE)
+
+        def actions(doc):
+            old_path = old_root / Path(doc['path']).relative_to(new_root)
+            yield {'_op_type': 'delete', '_index': self.index_name, '_id': doc_id(str(old_path))}
+            yield doc
+
+        for action in actions(self.index_metadata(new)):
+            yield action
+        async for doc in self.generate_files(new):
+            for action in actions(doc):
+                yield action
+
+    async def move_tree(self, old: Path, new: Path):
+        """Update documents for an album that has already been moved, and everything in it"""
+        async for ok, result in async_streaming_bulk(client=self.es, actions=self._move_actions(old, new), chunk_size=ENV.ES_CHUNK_SIZE, max_retries=2, raise_on_error=False, yield_ok=False, request_timeout=60):
+            action, result = result.popitem()
+            if ok or (action == 'delete' and result.get('status') == 404):
+                continue  # deleting something that was never indexed is fine
+            logging.warning('failed to %s: %r', action, result)
 
     async def search(self, query, limit=100):
         return await self.es.search(index=self.es_index, body={

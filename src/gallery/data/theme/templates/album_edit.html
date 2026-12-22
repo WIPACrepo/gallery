@@ -24,12 +24,12 @@
     box-sizing: border-box;
   }
   /* album paths can be over 100 characters, so use the full row */
-  #album_meta .album-path {
+  .album-path {
     display: flex;
     align-items: center;
     gap: .25em;
   }
-  #album_meta .album-path input {
+  .album-path input {
     flex: 1;
     min-width: 0;  /* let it shrink on narrow screens */
   }
@@ -93,6 +93,13 @@
   .dropzone .dz-preview:not(.dz-processing) .dz-progress {
     display: none
   }
+  #move {
+    margin: 1em .5em 2em;
+  }
+  #move>div {
+    padding: 0 .25em;
+    min-height: 2em;
+  }
   #delete {
     margin: 1em 0 2em;
   }
@@ -150,6 +157,25 @@
       </form>
     </div>
   </div>
+
+  {% if album.url != '/edit' %}
+  <h2>Move Album</h2>
+  <form id="move" autocomplete="off" method="POST" onsubmit="return confirm('Move this album and everything in it?');">
+    {% module xsrf_form_html() %}
+    <input type="hidden" name="action" value="move" />
+    <div class="album-path">
+      <label for="new_album">New parent album path:</label> <input type="text" id="new_album" name="new_album" required />
+    </div>
+    <div>The album keeps its name. Use / for the top level.</div>
+    <div>
+      <input type="checkbox" id="leave_link" name="leave_link" value="true" />
+      <label for="leave_link">Leave a link at the old location, so old URLs keep working</label>
+    </div>
+    <div>
+      <button type="submit">Move</button>
+    </div>
+  </form>
+  {% end %}
 
   <form id="album" autocomplete="off" method="post" enctype="multipart/form-data">
     {% module xsrf_form_html() %}
@@ -258,7 +284,7 @@ $(function(){
         $('.sortable input[name^="orderweight"]').each(function(index){
           $(this).val(index);
         });
-        $('form').submit();
+        $('#album').submit();
       }
     });
   });
