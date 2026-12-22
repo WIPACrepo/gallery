@@ -18,6 +18,21 @@
     width: 100%;
     min-height: 4em;
   }
+  #album_meta input[type=text] {
+    width: 40em;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  /* album paths can be over 100 characters, so use the full row */
+  #album_meta .album-path {
+    display: flex;
+    align-items: center;
+    gap: .25em;
+  }
+  #album_meta .album-path input {
+    flex: 1;
+    min-width: 0;  /* let it shrink on narrow screens */
+  }
   #album_meta .thumbnail {
     text-align: left;
   }
@@ -141,8 +156,8 @@
 
     <h2>Album Metadata</h2>
     <div id="album_meta">
-      <div>
-        <label>Album path:</label> <input disabled type="text" value="{{ request.path[6:] }}" />
+      <div class="album-path">
+        <label>Album path:</label> <input disabled type="text" value="{{ album.url[6:] }}" />
       </div>
       <div>
         <label for="title">Title:</label> <input type="text" name="title" value="{{ album.meta['title'] }}" />
