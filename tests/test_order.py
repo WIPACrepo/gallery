@@ -1,4 +1,5 @@
 import re
+from html import unescape
 
 import pytest
 
@@ -43,3 +44,38 @@ async def test_filename_sort_keeps_weights(web, trip):
     util.write_metadata(trip / 'pic.jpg', {'orderweight': '1500'})
     await web('/edit/A/my%20trip', sort='filename', **FORM, **{'orderweight-pic.jpg': '3'})
     assert util.read_metadata(trip / 'pic.jpg')['orderweight'] == '1500'
+
+
+@pytest.mark.parametrize('reverse', ['', '-'])
+@pytest.mark.parametrize('sort', [
+    'filename', 'meta.title', 'meta.createdate', 'meta.orderweight', 'meta.moddate', 'meta.<other>',
+])
+async def test_saving_keeps_sort(web, trip, sort, reverse):
+    util.write_metadata(trip, {'sort': reverse + sort})
+    body = (await web('/edit/A/my%20trip')).body.decode()
+
+    # submit what a browser would for an unchanged form
+    selected = re.findall(r'<option value="([^"]*)" selected>', body)
+    assert [unescape(s) for s in selected] == [sort]
+    form = {'sort': sort}
+    if re.search(r'name="sort_reverse" value="true" checked', body):
+        form['sort_reverse'] = 'true'
+    await web('/edit/A/my%20trip', **FORM, **form)
+    assert util.read_metadata(trip)['sort'] == reverse + sort
+
+
+async def test_default_sort(web, trip):
+    body = (await web('/edit/A/my%20trip')).body.decode()
+    assert re.findall(r'<option value="([^"]*)" selected>', body) == ['filename']
+    assert 'Date modified' not in body
+
+
+async def test_sort_by_date_added(web, trip):
+    """Migrated items have text dates, and uploads have numbers"""
+    (trip / 'a.jpg').write_text('x')
+    util.write_metadata(trip, {'sort': 'meta.createdate'})
+    util.write_metadata(trip / 'a.jpg', {'createdate': 1766400000.5})
+    util.write_metadata(trip / 'pic.jpg', {'createdate': '1394552840'})
+    util.write_metadata(trip / 'trip.jpg', {'createdate': '1160512945'})
+    body = (await web('/A/my%20trip')).body.decode()
+    assert re.findall(r'<figure id="(.*?)"', body) == ['trip.jpg', 'pic.jpg', 'a.jpg']

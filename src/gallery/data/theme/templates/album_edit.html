@@ -198,15 +198,25 @@
         <label for="description">Detailed Description:</label><br><textarea type="text" name="description">{{ album.meta['description'] }}</textarea>
       </div>
       <div>
-        {% set sort = album.meta.get('sort','') %}
-        <input type="hidden" name="raw_sort" value="{{ sort }}" />
-        {% set sort_reverse = sort and sort[0] == '-' %}
+        {% set sort = album.meta.get('sort') or 'filename' %}
+        {% set sort_reverse = sort[0] == '-' %}
         {% if sort_reverse %}
           {% set sort = sort[1:] %}
         {% end %}
+        {% set sort_options = {
+          'filename': 'Filename',
+          'meta.title': 'Title',
+          'meta.createdate': 'Date added',
+          'meta.orderweight': 'Custom order (drag items below)',
+        } %}
+        {% if sort not in sort_options %}
+          {# keep the current sort, or saving the form would change it #}
+          {% set sort_options[sort] = 'Date modified' if sort == 'meta.moddate' else sort %}
+        {% end %}
         <label for="sort">Sort:</label> <select name="sort">
-          <option value="filename" {% if sort == 'filename' %}selected{% end %}>Filename Alphabetical</option>
-          <option value="meta.orderweight" {% if sort == 'meta.orderweight' %}selected{% end %}>Meta Orderweight</option>
+        {% for value, name in sort_options.items() %}
+          <option value="{{ value }}" {% if sort == value %}selected{% end %}>{{ name }}</option>
+        {% end %}
         </select>
         <label for="sort_reverse">Reversed:</label> <input type="checkbox" name="sort_reverse" value="true" {% if sort_reverse %}checked{% end %} />
       </div>
