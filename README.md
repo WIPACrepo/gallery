@@ -54,6 +54,108 @@ Set these as environment variables. All of them, with their types, are in
 | `CI_TEST` | `false` | Testing only: turns on debug mode and skips the auth setup |
 | `LOG_LEVEL` | `INFO` | Log verbosity |
 
+## Albums and media
+
+Everything is stored as plain files under `SOURCE`; there is no database. Each folder is an album,
+folders inside it are sub-albums, and all other files are media:
+
+    albums/
+      index.meta.json            top-level album metadata
+      Pole Trip/                 an album, at /Pole Trip
+        index.meta.json          its metadata
+        sunset.jpg               an image, listed on the album page
+        sunset.meta.json         its metadata
+        thumbnails/
+          thumb.jpg              the album's thumbnail
+          sunset.jpg             the image's thumbnail
+        Day 1/                   a sub-album, at /Pole Trip/Day 1
+
+* **Metadata** is JSON. The edit pages set `title`, `summary`, `keywords`, `description` and
+  `thumbnail`, plus `sort` for albums. Without a title, the file or folder name is shown.
+* **Files that differ only by extension share metadata.** `sunset.jpg` and `sunset.png` both use
+  `sunset.meta.json`, so avoid having both in one album.
+* **Media type** comes from the file extension: image, video, or other file. The lists are
+  `IMG_EXTENSIONS` and `VIDEO_EXTENSIONS` in `config.py`.
+* **Thumbnails** are made automatically for images. An album without one gets a thumbnail from one
+  of its images when its metadata is saved. Videos and other files need one uploaded on their edit
+  page.
+
+### Uploading and deleting
+
+Uploaded files and new sub-albums get a simplified name: spaces become `-`, and anything other than
+letters, numbers, `-`, `_` and `.` is dropped. The original name is kept as the title. Images are
+rotated to match their EXIF orientation.
+
+**Uploading a file with the same name as an existing one replaces it.** An album must be empty
+before it can be deleted.
+
+### Moving
+
+Albums and media can be moved to another album from their edit page. Enter the path of the new parent
+album as shown in its "Album path" box, or `/` for the top level. The item keeps its name.
+
+* An album moves with everything in it.
+* A move is refused if the name is already in use in the new album, or if it would put an album
+  inside itself.
+* URLs change to match the new location. Old URLs stop working unless you leave a link, which is
+  only available for albums.
+* The search index is updated too. If that fails, the move is kept and a warning is logged.
+
+### Link albums
+
+A link album is a pointer to another album. It appears as a normal tile in its parent, but opening
+it goes to the target. Use one to keep old URLs working after a move, or to list an album in more
+than one place.
+
+It is an otherwise empty album with a `link` in its `index.meta.json`:
+
+```json
+{
+  "title": "Pole Trip",
+  "link": "/Archive/Pole Trip"
+}
+```
+
+`link` is the target's path from the top level, starting with `/`. Write it as plain text, not
+URL-encoded. It can also be a full URL to another site.
+
+**To create one:**
+
+* When moving an album, check "Leave a link at the old location". The title, summary and thumbnail
+  are copied.
+* Otherwise, create an empty sub-album, then add `link` to its `index.meta.json` on disk. The edit
+  page has no field for it. Afterwards, open the sub-album's edit page and press "Update" to clear
+  the cached pages.
+
+**How redirects work.** With the example above saved in `/Trips/Pole Trip`:
+
+| Request | Result |
+|---------|--------|
+| `/Trips/Pole Trip` | `/Archive/Pole Trip` |
+| `/Trips/Pole Trip/Day 1` | `/Archive/Pole Trip/Day 1` |
+| `/Trips/Pole Trip/sunset.jpg` | `/Archive/Pole Trip/sunset.jpg` |
+| `/edit/Trips/Pole Trip` | No redirect: edits the link album itself |
+| `/_src/Trips/Pole Trip/sunset.jpg` | No redirect: not found |
+
+* Redirects are temporary (302), so browsers don't remember them if the target moves again.
+* If `link` is a full URL to another site, everything below the link album goes to that exact URL.
+* Links aren't updated when their target moves. Leave a link at the target's old location, or edit
+  `link` by hand.
+* Don't upload media to a link album: its page can't be opened to show them.
+* To remove a link album, delete it from its edit page. This doesn't affect the target.
+* Moving an album back to where it left a link replaces the link.
+
+### Changing files on disk
+
+Album pages are cached in Redis and search uses its own index, so neither notices changes made
+directly on disk. Press "Update" on an album's edit page to clear the cached pages for it and its
+parent. To rebuild the search index, run:
+
+    python -m gallery.index
+
+This **deletes all other indexes** on the Elasticsearch server, so don't share the server with
+other applications.
+
 ## Development
 
     pip install -e '.[tests]'
@@ -94,9 +196,6 @@ There are no floating `X` or `X.Y` image tags, so pin deployments to a full vers
   * GET  - Editable page for album contents/metadata
   * POST - Form submit for changes to an album, including moving it to another album
 
-A move also updates the search index and clears cached pages. If the index update fails, the move is
-kept and a warning is logged. Rebuild the index with `python -m gallery.index`.
-
 /edit/<album_path>/<media>
 
   * GET  - Editable page for media metadata
@@ -118,6 +217,4 @@ kept and a warning is logged. Rebuild the index with `python -m gallery.index`.
 /<path>
 
   * GET  - Formatted album page, or redirect to src for media
-
-An album with a `link` in its metadata redirects to that path, along with everything below it. Moving
-an album can leave one of these at the old location.
+          (link albums redirect to their target)
