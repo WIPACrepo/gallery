@@ -1,5 +1,23 @@
+<!--- Top of README Badges (automated) --->
+[![GitHub release (latest by date including pre-releases)](https://img.shields.io/github/v/release/WIPACrepo/gallery?include_prereleases)](https://github.com/WIPACrepo/gallery) [![GitHub issues](https://img.shields.io/github/issues/WIPACrepo/gallery)](https://github.com/WIPACrepo/gallery/issues?q=is%3Aissue+sort%3Aupdated-desc+is%3Aopen) [![GitHub pull requests](https://img.shields.io/github/issues-pr/WIPACrepo/gallery)](https://github.com/WIPACrepo/gallery/pulls?q=is%3Apr+sort%3Aupdated-desc+is%3Aopen)
+<!--- End of README Badges (automated) --->
 # Gallery
 Internal Media Gallery
+<!--- Top of README Metadata Section (automated) --->
+
+<!--- note: this information is pulled from the pyproject.toml --->
+
+<dl>
+    <dt><sub>Authors</sub></dt>
+    <dd><sub>WIPAC Developers / <a href='mailto:developers@icecube.wisc.edu'>developers@icecube.wisc.edu</a></sub></dd>
+    <dt><sub>Keywords</sub></dt>
+    <dd><sub>gallery&nbsp;&nbsp;·&nbsp;&nbsp;static&nbsp;&nbsp;·&nbsp;&nbsp;generator&nbsp;&nbsp;·&nbsp;&nbsp;image&nbsp;&nbsp;·&nbsp;&nbsp;video</sub></dd>
+    <dt><sub>URLs</sub></dt>
+    <dd><sub><a href='https://github.com/WIPACrepo/gallery'>Homepage</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/WIPACrepo/gallery'>Source</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/WIPACrepo/gallery/issues'>Tracker</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href='https://github.com/WIPACrepo/gallery'>repository</a></sub></dd>
+</dl>
+
+<br>
+<!--- End of README Metadata Section (automated) --->
 
 ## Running
 
