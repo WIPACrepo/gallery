@@ -85,11 +85,21 @@ folders inside it are sub-albums, and all other files are media:
 An album's `sort` is `filename` (the default) or `meta.<key>` to sort by a metadata value. A `-` in
 front reverses it. Albums, images, videos and other files are sorted separately.
 
+The edit page offers these:
+
+| Choice | `sort` value |
+|--------|--------------|
+| Filename | `filename` |
+| Title | `meta.title` |
+| Date added | `meta.createdate` |
+| Custom order | `meta.orderweight` |
+
 To set a custom order, drag items on the album's edit page. The order is saved right away: the album
 switches to `meta.orderweight`, and each item's position is stored as `orderweight` in its metadata.
 
-The edit page only offers `filename` and `meta.orderweight`. If an album uses another key, such as
-`meta.title`, pressing "Update" there changes it to `filename`.
+If an album already uses another key, the edit page lists that too and keeps it. For example, some
+older albums sort by `meta.moddate` ("Date modified"). It isn't offered for other albums because
+gallery doesn't set `moddate` on new uploads, so they would sort first.
 
 ### Uploading and deleting
 
