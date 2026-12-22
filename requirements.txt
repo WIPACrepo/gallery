@@ -3,7 +3,7 @@ git+https://github.com/dsschult/sigal.git@cache_input_size#egg=sigal
 #slimit
 jsmin
 pymysql
-elasticsearch>=7.8.0
+elasticsearch>=9.6.2
 aiohttp
 flask[async]
 beautifulsoup4
