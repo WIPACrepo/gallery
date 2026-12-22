@@ -92,7 +92,10 @@ There are no floating `X` or `X.Y` image tags, so pin deployments to a full vers
 /edit/<album_path>
 
   * GET  - Editable page for album contents/metadata
-  * POST - Form submit for changes to an album
+  * POST - Form submit for changes to an album, including moving it to another album
+
+A move also updates the search index and clears cached pages. If the index update fails, the move is
+kept and a warning is logged. Rebuild the index with `python -m gallery.index`.
 
 /edit/<album_path>/<media>
 
@@ -115,3 +118,6 @@ There are no floating `X` or `X.Y` image tags, so pin deployments to a full vers
 /<path>
 
   * GET  - Formatted album page, or redirect to src for media
+
+An album with a `link` in its metadata redirects to that path, along with everything below it. Moving
+an album can leave one of these at the old location.

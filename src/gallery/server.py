@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from hashlib import blake2b
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from elasticsearch import AsyncElasticsearch
 from rest_tools.server import (
@@ -23,7 +24,13 @@ from .albums import Album, AlbumItem, Media
 from .caching import RedisInstance
 from .config import ENV
 from .index import Indexer
-from .util import get_type, read_metadata, write_metadata
+from .util import (
+    get_type,
+    link_redirect,
+    move_destination,
+    read_metadata,
+    write_metadata,
+)
 from .version import __version__
 
 logger = logging.getLogger('server')
@@ -213,6 +220,11 @@ class AlbumHandler(BaseHandler):
             logging.warning('album basedir %s does not exist', basedir)
             raise HTTPError(500, reason='album source does not exist')
 
+        # Temporary and not cached, since a moved album can be moved again
+        if url := link_redirect(path):
+            self.redirect(url)
+            return
+
         media_path = basedir / path.strip('/')
         if not media_path.exists():
             logging.warning('album path %s does not exist', media_path)
@@ -252,7 +264,67 @@ class EditHandler(BaseHandler):
         title = f'Editor - {album_path.name}'
         self.render('album_edit.html', title=title, album=album, breadcrumbs=self._breadcrumbs(album_path, prefix=Path('/edit')))
 
+    def _move_destination(self, path: Path) -> Path:
+        try:
+            return move_destination(path, self.get_argument('new_album', ''))
+        except ValueError as e:
+            raise HTTPError(400, reason=str(e))
+
+    def _leave_link(self, old_path: Path, new_path: Path):
+        """Leave a link album at the old location of a moved album"""
+        meta = read_metadata(new_path)
+        link_meta = {k: meta[k] for k in ('title', 'summary', 'orderweight') if k in meta}
+        link_meta['link'] = f'/{new_path.relative_to(ENV.SOURCE)}'
+
+        old_path.mkdir()
+        thumbnail = meta.get('thumbnail', 'thumbnails/thumb.jpg')
+        if (new_path / thumbnail).is_file():
+            (old_path / thumbnail).parent.mkdir()
+            shutil.copyfile(new_path / thumbnail, old_path / thumbnail)
+            link_meta['thumbnail'] = thumbnail
+        write_metadata(old_path, link_meta)
+
+    async def _clear_moved_pages(self, old_path: Path, new_path: Path):
+        """Clear cached pages for a moved album, its sub-albums, and both parents"""
+        albums = [old_path.parent, new_path.parent]
+        for root, dirs, _ in new_path.walk():
+            if 'thumbnails' in dirs:
+                dirs.remove('thumbnails')
+            albums += [root, old_path / root.relative_to(new_path)]
+        try:
+            for album in albums:
+                path = '/'.join(album.relative_to(ENV.SOURCE).parts)
+                await self.page_cache.delete(path)
+                await self.page_cache.delete(path + '/')  # cached separately
+        except Exception as e:
+            logging.warning('error clearing cache for moved album %s: %r', old_path, e)
+
+    async def _move_album(self, album_path: Path):
+        new_path = self._move_destination(album_path)
+        logging.info('moving album %s to %s', album_path, new_path)
+        if new_path.exists():
+            shutil.rmtree(new_path)  # an empty link back to this album
+        album_path.rename(new_path)
+
+        # The album has moved, so from here on log errors and continue
+        if self.get_argument('leave_link', 'false') == 'true':
+            try:
+                self._leave_link(album_path, new_path)
+            except Exception:
+                logging.warning('failed to leave a link at %s', album_path, exc_info=True)
+        await self._clear_moved_pages(album_path, new_path)
+        try:
+            await self.indexer.move_tree(album_path, new_path)
+        except Exception as e:
+            logging.warning('failed to move %s in ES: %r', album_path, e)
+
+        self.redirect(quote(str(Path('/edit') / new_path.relative_to(ENV.SOURCE))))
+
     async def _update_album(self, album_path):
+        if self.get_argument('action', None) == 'move':
+            await self._move_album(album_path)
+            return False
+
         ret = True
         if self.get_argument('delete', None) == 'delete':
             album = Album(album_path, prefix=Path('/edit'))
@@ -334,12 +406,7 @@ class EditHandler(BaseHandler):
             ret = False
         elif action == 'move':
             basedir = Path(ENV.SOURCE)
-            new_album = self.get_argument('new_album', None)
-            if not new_album:
-                raise HTTPError(400, reason="Bad move path")
-            new_media_path = basedir / new_album / media_path.name
-            if not new_media_path.parent.is_dir():
-                raise HTTPError(400, reason="Bad move path")
+            new_media_path = self._move_destination(media_path)
             logging.info('moving %s to %s', media_path, new_media_path)
             media_path.rename(new_media_path)
             meta_path = media_path.with_suffix('.meta.json')
