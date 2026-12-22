@@ -320,6 +320,17 @@ class EditHandler(BaseHandler):
 
         self.redirect(quote(str(Path('/edit') / new_path.relative_to(ENV.SOURCE))))
 
+    def _save_order(self, album_path: Path):
+        """Save the position of each item in an album, from "orderweight-<name>" arguments"""
+        for path in list(album_path.iterdir()):
+            weight = self.get_body_argument(f'orderweight-{path.name}', None)
+            if weight is None:
+                continue
+            meta = read_metadata(path)
+            if meta.get('orderweight', '0') != weight:
+                meta['orderweight'] = weight
+                write_metadata(path, meta)
+
     async def _update_album(self, album_path):
         if self.get_argument('action', None) == 'move':
             await self._move_album(album_path)
@@ -358,14 +369,8 @@ class EditHandler(BaseHandler):
 
             write_metadata(album_path, meta)
 
-            if meta['sort'][0].strip('-') == 'meta.orderweight':
-                for k, v in self.request.body_arguments.items():
-                    if k.startswith('orderweight-'):
-                        filename = k.lstrip('orderweight-')
-                        path = album_path / filename
-                        meta2 = read_metadata(path)
-                        meta2['orderweight'] = v[0].decode('utf-8')
-                        write_metadata(path, meta2)
+            if meta['sort'].lstrip('-') == 'meta.orderweight':
+                self._save_order(album_path)
 
             await self._add_to_es(album_path, meta=meta)
 

@@ -7,5 +7,5 @@
     </a>
   </div>
   <figcaption><span class="title">{{ item.meta['title'] }}</span>{% if item.meta['summary'] %}<br>{{ item.meta['summary'] }}{% end %}</figcaption>
-  <input type="hidden" name="orderweight-{{ item.name }}" value="{{ item.meta.get('orderweight', ['0'])[0] }}" />
+  <input type="hidden" name="orderweight-{{ item.name }}" value="{{ item.meta.get('orderweight', '0') }}" />
 </figure>

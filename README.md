@@ -80,6 +80,17 @@ folders inside it are sub-albums, and all other files are media:
   of its images when its metadata is saved. Videos and other files need one uploaded on their edit
   page.
 
+### Sorting
+
+An album's `sort` is `filename` (the default) or `meta.<key>` to sort by a metadata value. A `-` in
+front reverses it. Albums, images, videos and other files are sorted separately.
+
+To set a custom order, drag items on the album's edit page. The order is saved right away: the album
+switches to `meta.orderweight`, and each item's position is stored as `orderweight` in its metadata.
+
+The edit page only offers `filename` and `meta.orderweight`. If an album uses another key, such as
+`meta.title`, pressing "Update" there changes it to `filename`.
+
 ### Uploading and deleting
 
 Uploaded files and new sub-albums get a simplified name: spaces become `-`, and anything other than
